@@ -1,0 +1,282 @@
+<!--
+  Yola Gelang Aksesoris - Single-file HTML (untuk A-code)
+  Fitur:
+  - Tema pink & biru aesthetic
+  - Daftar produk (gambar placeholder)
+  - Keranjang belanja (add/remove, quantity)
+  - Checkout: popup form (nama, alamat, metode pembayaran)
+  - Kirim pesanan langsung ke WhatsApp penjual (0822-7544-2177)
+
+  Cara pakai: buka file ini di A-code, ubah teks/gambar/produk sesuai keinginan.
+-->
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Yola Gelang Aksesoris</title>
+  <style>
+    :root{
+      --pink:#ffb6d5;
+      --pink-2:#ff9fc9;
+      --blue:#9bd3ff;
+      --blue-2:#7ec2ff;
+      --bg:#fffafc;
+      --card-shadow: 0 6px 18px rgba(123, 90, 150, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(135deg,var(--pink) 0%, var(--blue) 100%);min-height:100vh;color:#222}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:rgba(255,255,255,0.25);backdrop-filter: blur(6px)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#fff 0%, rgba(255,255,255,0.2) 100%);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#c04f82;box-shadow:var(--card-shadow)}
+    .title{font-size:20px;font-weight:700}
+    .tag{font-size:12px;color:#4b2b3a}
+    .container{max-width:1100px;margin:26px auto;padding:0 18px}
+
+    /* product grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .card{background:rgba(255,255,255,0.9);border-radius:14px;padding:14px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
+    .card img{width:100%;height:200px;object-fit:cover;border-radius:10px}
+    .product-name{font-weight:700}
+    .price{color:#b63b6c;font-weight:700}
+    .btn{display:inline-block;padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn-add{background:linear-gradient(90deg,var(--pink-2),var(--blue-2));color:white}
+
+    /* cart */
+    .cart-btn{position:relative}
+    .cart-count{position:absolute;top:-8px;right:-8px;background:#ff3b6b;color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px}
+    .cart-drawer{position:fixed;right:16px;bottom:16px;width:340px;max-width:90%;background:rgba(255,255,255,0.98);border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.12)}
+    .cart-items{max-height:320px;overflow:auto}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+    .cart-item img{width:60px;height:60px;object-fit:cover;border-radius:8px}
+    .qty{display:flex;gap:8px;align-items:center}
+    .small{font-size:13px;color:#555}
+
+    /* checkout modal */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal{width:100%;max-width:520px;background:white;border-radius:12px;padding:18px}
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+    input,select,textarea{padding:10px;border-radius:8px;border:1px solid #e6e6e6;font-size:14px}
+    .actions{display:flex;gap:8px;justify-content:flex-end}
+
+    footer{margin-top:36px;padding:18px;text-align:center;color:#fff}
+
+    /* responsive tweaks */
+    @media (max-width:600px){.card img{height:160px}.brand .title{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">YG</div>
+      <div>
+        <div class="title">Yola Gelang Aksesoris</div>
+        <div class="tag">Sweet sparkle — gelang mewah & aksesoris cantik</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center">
+      <div class="small">Alamat: Jl. Mawar No. 12, Jakarta</div>
+      <button id="openCart" class="btn btn-add cart-btn">Keranjang <span id="cartCount" class="cart-count">0</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2 style="margin:0;color:#3b1f37">Pilihan Gelang Eksklusif</h2>
+      <p class="small">Pilih item, masukkan ke keranjang, lalu checkout. Pesanan akan dikirim langsung ke WhatsApp penjual.</p>
+    </section>
+
+    <section class="grid" id="products"></section>
+
+    <footer>
+      © <strong>Yola Gelang Aksesoris</strong> — contact: <em>0822-7544-2177</em>
+    </footer>
+  </main>
+
+  <!-- Cart Drawer (initially hidden) -->
+  <div id="cartDrawer" class="cart-drawer" style="display:none">
+    <h3 style="margin:0 0 8px 0">Keranjang Anda</h3>
+    <div class="cart-items" id="cartItems"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px">
+      <strong>Total:</strong>
+      <div id="cartTotal">Rp 0</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+      <button id="closeCart" class="btn">Tutup</button>
+      <button id="checkoutBtn" class="btn btn-add">Checkout</button>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <h3>Form Pemesanan</h3>
+      <div class="field"><label>Nama penerima</label><input id="buyerName" placeholder="Nama lengkap"/></div>
+      <div class="field"><label>Alamat lengkap</label><textarea id="buyerAddress" rows="3" placeholder="Alamat pengiriman"></textarea></div>
+      <div class="field"><label>Metode Pembayaran</label>
+        <select id="paymentMethod">
+          <option value="Transfer Bank">Transfer Bank</option>
+          <option value="COD">COD (Bayar di tempat)</option>
+          <option value="E-Wallet">E-Wallet</option>
+        </select>
+      </div>
+      <div class="field"><label>Catatan (opsional)</label><input id="note" placeholder="Contoh: bungkus kado, kirim cepat"/></div>
+      <div class="actions">
+        <button id="cancelOrder" class="btn">Batal</button>
+        <button id="sendWa" class="btn btn-add">Kirim ke WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Daftar produk - ubah sesuai kebutuhan (nama, harga dalam rupiah, gambar)
+    const products = [
+      {id:1,name:'Gelang Mutiara Elegan',price:75000,image:'https://via.placeholder.com/400x400?text=Gelang+Mutiara'},
+      {id:2,name:'Gelang Crystal Luxe',price:125000,image:'https://via.placeholder.com/400x400?text=Gelang+Crystal'},
+      {id:3,name:'Gelang Rantai Emas',price:185000,image:'https://via.placeholder.com/400x400?text=Gelang+Rantai+Emas'},
+      {id:4,name:'Gelang Kancing Acrylic',price:65000,image:'https://via.placeholder.com/400x400?text=Gelang+Acrylic'},
+      {id:5,name:'Gelang Charm Set',price:98000,image:'https://via.placeholder.com/400x400?text=Gelang+Charm'},
+      {id:6,name:'Gelang Batu Alam',price:89000,image:'https://via.placeholder.com/400x400?text=Gelang+Batu+Alam'}
+    ];
+
+    // cart state
+    let cart = JSON.parse(localStorage.getItem('yola_cart')||'[]');
+
+    // utilities
+    const formatRp = (n)=> 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    // render products
+    const productsEl = document.getElementById('products');
+    function renderProducts(){
+      productsEl.innerHTML = '';
+      products.forEach(p=>{
+        const card = document.createElement('div');card.className='card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.name}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="product-name">${p.name}</div>
+              <div class="small">Stok terbatas</div>
+            </div>
+            <div class="price">${formatRp(p.price)}</div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="openQuickView(${p.id})">Lihat</button>
+            <button class="btn btn-add" onclick="addToCart(${p.id})">Tambah</button>
+          </div>
+        `;
+        productsEl.appendChild(card);
+      });
+    }
+
+    // quick view (simple alert) - bisa diperluas
+    function openQuickView(id){
+      const p = products.find(x=>x.id===id);
+      alert(p.name + '\nHarga: ' + formatRp(p.price));
+    }
+
+    // cart functions
+    function saveCart(){localStorage.setItem('yola_cart',JSON.stringify(cart));}
+    function updateCartCount(){document.getElementById('cartCount').textContent = cart.reduce((s,i)=>s+i.qty,0);}
+    function calculateTotal(){return cart.reduce((s,i)=>s + i.qty * i.price,0);}
+
+    function renderCart(){
+      const el = document.getElementById('cartItems');el.innerHTML='';
+      if(cart.length===0){el.innerHTML='<div class="small">Keranjang kosong</div>'}
+      cart.forEach(item=>{
+        const row=document.createElement('div');row.className='cart-item';
+        row.innerHTML = `
+          <img src="${item.image}" alt="${item.name}">
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div>
+                <div class="product-name">${item.name}</div>
+                <div class="small">${formatRp(item.price)}</div>
+              </div>
+              <div style="text-align:right">
+                <div class="qty">
+                  <button onclick="changeQty(${item.id}, -1)">-</button>
+                  <div style="padding:6px 10px;border-radius:6px;background:#f3f3f3">${item.qty}</div>
+                  <button onclick="changeQty(${item.id}, 1)">+</button>
+                </div>
+                <div style="margin-top:8px"><button onclick="removeItem(${item.id})" class="btn">Hapus</button></div>
+              </div>
+            </div>
+          </div>
+        `;
+        el.appendChild(row);
+      });
+      document.getElementById('cartTotal').textContent = formatRp(calculateTotal());
+      updateCartCount();
+    }
+
+    function addToCart(id){
+      const p = products.find(x=>x.id===id);
+      const existing = cart.find(i=>i.id===id);
+      if(existing){existing.qty += 1;} else {cart.push({...p, qty:1});}
+      saveCart(); renderCart(); showCart();
+    }
+
+    function changeQty(id, delta){
+      const item = cart.find(i=>i.id===id); if(!item) return;
+      item.qty += delta; if(item.qty<=0) cart = cart.filter(i=>i.id!==id);
+      saveCart(); renderCart();
+    }
+    function removeItem(id){cart = cart.filter(i=>i.id!==id); saveCart(); renderCart();}
+
+    // UI actions
+    const cartDrawer = document.getElementById('cartDrawer');
+    function showCart(){cartDrawer.style.display='block';}
+    function hideCart(){cartDrawer.style.display='none';}
+
+    document.getElementById('openCart').addEventListener('click',()=>{renderCart(); showCart();});
+    document.getElementById('closeCart').addEventListener('click',hideCart);
+
+    // checkout modal
+    const overlay = document.getElementById('overlay');
+    document.getElementById('checkoutBtn').addEventListener('click',()=>{
+      if(cart.length===0){alert('Keranjang kosong — tambahkan produk terlebih dahulu.');return}
+      overlay.style.display='flex';
+    });
+    document.getElementById('cancelOrder').addEventListener('click',()=>overlay.style.display='none');
+
+    // send to WhatsApp
+    document.getElementById('sendWa').addEventListener('click',()=>{
+      const name = document.getElementById('buyerName').value.trim();
+      const address = document.getElementById('buyerAddress').value.trim();
+      const payment = document.getElementById('paymentMethod').value;
+      const note = document.getElementById('note').value.trim();
+      if(!name || !address){alert('Mohon isi nama dan alamat lengkap.');return}
+
+      // build message
+      let msg = `Halo Yola,%0ASaya ingin memesan dari *Yola Gelang Aksesoris*.%0A%0A`;
+      msg += `*Nama*: ${encodeURIComponent(name)}%0A`;
+      msg += `*Alamat*: ${encodeURIComponent(address)}%0A`;
+      msg += `*Metode Pembayaran*: ${encodeURIComponent(payment)}%0A`;
+      msg += `%0A*Pesanan*:%0A`;
+      cart.forEach(it=>{
+        msg += `${encodeURIComponent('- ' + it.name + ' x' + it.qty + ' — ' + formatRp(it.price))}%0A`;
+      });
+      msg += `%0A${encodeURIComponent('Total: ' + formatRp(calculateTotal()))}%0A`;
+      if(note) msg += `%0A${encodeURIComponent('Catatan: ' + note)}%0A`;
+      msg += `%0A${encodeURIComponent('Terima kasih!')}`;
+
+      // phone number must be in international format without + or 0 prefix for wa.me
+      const phone = '6282275442177'; // 0822-7544-2177 -> +62 822 7544 2177
+      const waUrl = `https://wa.me/${phone}?text=${msg}`;
+      // open WhatsApp in a new tab/window — on mobile this will open the app
+      window.open(waUrl,'_blank');
+
+      // After sending, optionally clear cart and close modal
+      overlay.style.display='none';
+      cart = []; saveCart(); renderCart(); hideCart();
+    });
+
+    // initial render
+    renderProducts(); renderCart();
+
+  </script>
+</body>
+</html>
